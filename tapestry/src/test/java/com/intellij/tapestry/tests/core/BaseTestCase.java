@@ -2,7 +2,6 @@ package com.intellij.tapestry.tests.core;
 
 import com.intellij.psi.JavaPsiFacade;
 import com.intellij.psi.search.GlobalSearchScope;
-import com.intellij.tapestry.tests.Util;
 import com.intellij.testFramework.builders.JavaModuleFixtureBuilder;
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
 import com.intellij.testFramework.fixtures.IdeaTestFixture;
@@ -17,11 +16,9 @@ public class BaseTestCase {
 
     protected static final String EMPTY_FIXTURE_PROVIDER = "emptyFixtureProvider";
     protected static final String JAVA_MODULE_FIXTURE_PROVIDER = "javaModuleFixtureProvider";
-    protected static final String WEB_MODULE_FIXTURE_PROVIDER = "webModuleFixtureProvider";
 
     private static IdeaProjectTestFixture _emptyFixture;
     private static IdeaProjectTestFixture _javaModuleFixture;
-    private static IdeaProjectTestFixture _webModuleFixture;
 
     @DataProvider(name = EMPTY_FIXTURE_PROVIDER)
     public Object[][] createEmptyFixtureData() throws Exception {
@@ -54,15 +51,6 @@ public class BaseTestCase {
         return new Object[][]{{_javaModuleFixture}};
     }
 
-    @DataProvider(name = WEB_MODULE_FIXTURE_PROVIDER)
-    public Object[][] createWebModuleFixtureData() throws Exception {
-        if (_webModuleFixture == null) {
-          _webModuleFixture = Util.getWebModuleFixture(getClass().getSimpleName());
-        }
-
-        return new Object[][]{{_webModuleFixture}};
-    }
-
     @AfterSuite
     public void releaseFixture() {
         releaseFixture(_emptyFixture);
@@ -70,9 +58,6 @@ public class BaseTestCase {
 
         releaseFixture(_javaModuleFixture);
         _javaModuleFixture = null;
-
-        releaseFixture(_webModuleFixture);
-        _webModuleFixture = null;
     }
 
     private static void releaseFixture(IdeaTestFixture fixture) {

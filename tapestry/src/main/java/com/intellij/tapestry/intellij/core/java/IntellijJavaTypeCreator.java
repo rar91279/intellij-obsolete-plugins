@@ -106,23 +106,13 @@ public class IntellijJavaTypeCreator implements IJavaTypeCreator {
 
         String packageName = ClassUtil.extractPackageName(type.getFullyQualifiedName());
         if (packageName.equals("java.lang")) {
-            if (ImportUtils.hasOnDemandImportConflict(type.getFullyQualifiedName(),
-                                                      ((IntellijJavaClassType) baseClass).getPsiClass().getContainingFile())) {
-
-                IdeaUtils.runWriteCommand(
-                  null, () -> {
-                      try {
-                          addImport(importList, ((IntellijJavaClassType) type).getPsiClass());
-                      } catch (IncorrectOperationException ex) {
-                          _logger.error(ex);
-                      }
-                  }
-                );
-
-                PsiDocumentManager.getInstance(_module.getProject())
-                        .doPostponedOperationsAndUnblockDocument(FileEditorManager.getInstance(_module.getProject()).getSelectedTextEditor().getDocument());
-                return true;
-            }
+            // JavaCodeStyleManager.addImport internally decides whether a java.lang class actually
+            // needs an explicit import (i.e. only on an on-demand import conflict).
+            final PsiJavaFile javaFile = (PsiJavaFile)((IntellijJavaClassType) baseClass).getPsiClass().getContainingFile();
+            IdeaUtils.runWriteCommand(
+              null, () -> JavaCodeStyleManager.getInstance(_module.getProject())
+                .addImport(javaFile, ((IntellijJavaClassType) type).getPsiClass()));
+            return true;
         } else if (importList.findSingleClassImportStatement(type.getFullyQualifiedName()) == null) {
             IdeaUtils.runWriteCommand(
               null, () -> {
@@ -143,8 +133,6 @@ public class IntellijJavaTypeCreator implements IJavaTypeCreator {
         } else {
             return true;
         }
-
-        return false;
     }
 
     /**

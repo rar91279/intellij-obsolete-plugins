@@ -2,7 +2,6 @@ package com.intellij.tapestry.psi;
 
 import com.intellij.lang.*;
 import com.intellij.lang.xml.XMLLanguage;
-import com.intellij.lang.xml.XMLParserDefinition;
 import com.intellij.lexer.Lexer;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.FileViewProvider;
@@ -58,7 +57,8 @@ public class TmlParserDefinition implements ParserDefinition {
 
   @Override
   public @NotNull SpaceRequirements spaceExistenceTypeBetweenTokens(ASTNode left, ASTNode right) {
-    return XMLParserDefinition.canStickTokensTogether(left, right);
+    return LanguageParserDefinitions.INSTANCE.forLanguage(Language.findInstance(XMLLanguage.class))
+      .spaceExistenceTypeBetweenTokens(left, right);
   }
 
   @Override

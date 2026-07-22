@@ -104,7 +104,9 @@ public abstract class TapestryBaseTestCase extends UsefulTestCase {
   protected void configureModule(JavaModuleFixtureBuilder moduleBuilder) {
     moduleBuilder.addContentRoot(myFixture.getTempDirPath());
     moduleBuilder.addSourceRoot("");
-    moduleBuilder.setMockJdkLevel(JavaModuleFixtureBuilder.MockJdkLevel.jdk15);
+    // The legacy MockJdkLevel.jdk15 mock JDK no longer resolves java.lang/java.util members on 2026.2,
+    // so EL/property resolution against String/Date breaks. Use the real JDK the tests run on.
+    moduleBuilder.addJdk(System.getProperty("java.home"));
     addTapestryLibraries(moduleBuilder);
   }
 
@@ -178,7 +180,6 @@ public abstract class TapestryBaseTestCase extends UsefulTestCase {
     final VirtualFile destFile;
     if (existingComponentClassFile != null) {
       destFile = myFixture.copyFileToProject(existingComponentClassFile, targetPath);
-      myFixture.allowTreeAccessForFile(destFile);
     }
     else {
       addFileAndAllowTreeAccess(targetPath,
@@ -241,7 +242,6 @@ public abstract class TapestryBaseTestCase extends UsefulTestCase {
     Assert.assertNotNull(file);
     final VirtualFile virtualFile = file.getVirtualFile();
     Assert.assertNotNull(virtualFile);
-    myFixture.allowTreeAccessForFile(virtualFile);
     return virtualFile;
   }
 

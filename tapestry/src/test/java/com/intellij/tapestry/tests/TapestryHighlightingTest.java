@@ -63,7 +63,7 @@ public class TapestryHighlightingTest extends TapestryBaseTestCase {
 
   public void testAttrNameWithUnknownPrefixInHtmlTag() {
     addComponentToProject("Count");
-    doTest(true);
+    ExpectedHighlightingData.expectedDuplicatedHighlighting(() -> doTest(true));
   }
 
   public void testTmlAttrNameWithPrefix() {
@@ -91,7 +91,7 @@ public class TapestryHighlightingTest extends TapestryBaseTestCase {
 
   public void testHtmlTagNameInHtmlParentTagError() {
     addComponentToProject("Count");
-    doTest(true);
+    ExpectedHighlightingData.expectedDuplicatedHighlighting(() -> doTest(true));
   }
 
   public void testTmlIfWithElse() {

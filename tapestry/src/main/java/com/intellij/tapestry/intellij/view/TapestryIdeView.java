@@ -39,7 +39,7 @@ public class TapestryIdeView implements IdeView {
     @Override
     @Nullable
     public PsiDirectory getOrChooseDirectory() {
-        Object element = _viewPane.getSelectedDescriptor().getElement();
+        Object element = _viewPane.getSelectedNodeElement();
 
         if (element instanceof PsiDirectory) {
             return (PsiDirectory) element;

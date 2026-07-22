@@ -25,7 +25,7 @@ public class TapestryCompletionTest extends TapestryBaseTestCase {
 
   public void testTagNameInHtmlParent() {
     initByComponent();
-    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "head", "frameset", "body", getElementTagName()));
+    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "head", "body", getElementTagName()));
   }
 
   public void testTagNameInTmlParent() {
@@ -151,7 +151,7 @@ public class TapestryCompletionTest extends TapestryBaseTestCase {
   public void testAttrValueWithPropPrefix() {
     addComponentToProject("Count");
     initByComponent();
-    doTestBasicCompletionVariants("prop:strProp.chars", "prop:strProp.bytes", "prop:strProp.empty");
+    doTestBasicCompletionVariants("prop:strProp.chars", "prop:strProp.bytes", "prop:strProp.empty", "prop:strProp.blank");
   }
 
   public void testTapestryAttrValue() {
@@ -176,12 +176,12 @@ public class TapestryCompletionTest extends TapestryBaseTestCase {
 
   public void testTagNameWithDoctypePresent() {
     initByComponent();
-    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "body", "frameset", "head", getElementTagName() ));
+    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "body", "head", getElementTagName() ));
   }
 
   public void testTagNameWithDoctypeAndExplicitHtmlNSPresent() {
     initByComponent();
-    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "body", "frameset", "head", getElementTagName()));
+    doTestBasicCompletionVariants(mergeArrays(CORE_5_1_0_5_TAG_NAMES, "body", "head", getElementTagName()));
   }
 
   public void testTelSecondSegmentAfterProp() {
@@ -189,8 +189,8 @@ public class TapestryCompletionTest extends TapestryBaseTestCase {
     doTestBasicCompletionVariants("after", "before", "class", "clone", "compareTo", "date", "day", "equals", "getClass",
                                   "getDate", "getDay", "getHours", "getMinutes", "getMonth", "getSeconds", "getTime", "getTimezoneOffset",
                                   "getYear", "hashCode", "hours", "minutes", "month", "seconds", "setDate", "setHours", "setMinutes",
-                                  "setMonth", "setSeconds", "setTime", "setYear", "time", "timezoneOffset", "toGMTString", "toLocaleString",
-                                  "toString", "year");
+                                  "setMonth", "setSeconds", "setTime", "setYear", "time", "timezoneOffset", "toGMTString", "toInstant",
+                                  "toLocaleString", "toString", "year");
   }
 
   public void testTelFirstSegment() {

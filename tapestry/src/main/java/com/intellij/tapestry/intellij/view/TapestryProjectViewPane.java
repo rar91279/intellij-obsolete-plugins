@@ -7,7 +7,6 @@ import com.intellij.ide.projectView.ProjectView;
 import com.intellij.ide.projectView.impl.AbstractProjectViewPane;
 import com.intellij.ide.projectView.impl.ProjectViewTree;
 import com.intellij.ide.ui.customization.CustomizationUtil;
-import com.intellij.ide.util.treeView.NodeDescriptor;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
@@ -38,8 +37,9 @@ import com.intellij.tapestry.intellij.view.actions.StartInBasePackageAction;
 import com.intellij.tapestry.intellij.view.nodes.*;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.TreeSpeedSearch;
+import com.intellij.ui.tree.AsyncTreeModel;
+import com.intellij.ui.tree.StructureTreeModel;
 import com.intellij.ui.treeStructure.SimpleNode;
-import com.intellij.ui.treeStructure.SimpleTreeBuilder;
 import com.intellij.ui.treeStructure.actions.CollapseAllAction;
 import com.intellij.util.EditSourceOnDoubleClickHandler;
 import com.intellij.util.EditSourceOnEnterKeyHandler;
@@ -53,7 +53,6 @@ import javax.swing.event.MouseInputAdapter;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
 import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 import java.util.Collections;
@@ -77,6 +76,7 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
   private boolean myShowLibraries = true;
   private boolean myFromBasePackage;
   private final MessageBusConnection myMessageBusConnection;
+  private StructureTreeModel<TapestryProjectTreeStructure> myStructureTreeModel;
 
 
   public TapestryProjectViewPane(final Project project) {
@@ -122,7 +122,7 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
    */
   @Override
   public void addToolbarActions(@NotNull DefaultActionGroup defaultactiongroup) {
-    for (AnAction action : defaultactiongroup.getChildren(null)) {
+    for (AnAction action : defaultactiongroup.getChildActionsOrStubs()) {
       if (action.getTemplatePresentation().getText().equals("Autoscroll to Source")) {
         continue;
       }
@@ -238,7 +238,7 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
   @Override
   @NotNull
   public ActionCallback updateFromRoot(boolean b) {
-    if (myTree != null) ((SimpleTreeBuilder)getTreeBuilder()).updateFromRoot(b);
+    if (myStructureTreeModel != null) myStructureTreeModel.invalidateAsync();
     return ActionCallback.DONE;
   }//updateFromRoot
 
@@ -362,38 +362,31 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
     }
 
     if (LangDataKeys.IDE_VIEW.is(dataId)) {
-      if (getSelectedDescriptor() == null) {
+      SimpleNode selected = getSelectedSimpleNode();
+      if (selected == null) {
         return null;
       }
 
-      Object element = getSelectedDescriptor().getElement();
+      Object element = selected.getElement();
 
       if (!(element instanceof PsiDirectory) && !(element instanceof PsiFile) ||
-          IdeaUtils.findFirstParent(getSelectedNode(), ExternalLibraryNode.class) != null) {
+          IdeaUtils.findFirstParent(getSelectedTreeNode(), ExternalLibraryNode.class) != null) {
         return null;
       }
       return myIdeView;
     }
 
     if (PlatformCoreDataKeys.MODULE.is(dataId)) {
-      final NodeDescriptor nodeDescriptor = getSelectedDescriptor();
-      if (nodeDescriptor != null) {
-        if (nodeDescriptor instanceof TapestryNode) {
-          return ((TapestryNode)nodeDescriptor).getModule();
-        }
-        if (nodeDescriptor instanceof ModuleNode) {
-          return ((ModuleNode)nodeDescriptor).getModule();
-        }
+      SimpleNode selected = getSelectedSimpleNode();
+      if (selected instanceof TapestryNode) {
+        return ((TapestryNode)selected).getModule();
       }
     }
 
     if (CommonDataKeys.NAVIGATABLE.is(dataId)) {
-      if (getSelectedDescriptor() == null) {
-        return null;
-      }
-
-      if (getSelectedDescriptor().getElement() instanceof PresentationLibraryElement) {
-        return ((IntellijResource)((PresentationLibraryElement)getSelectedDescriptor().getElement()).getElementClass().getFile())
+      SimpleNode selected = getSelectedSimpleNode();
+      if (selected != null && selected.getElement() instanceof PresentationLibraryElement) {
+        return ((IntellijResource)((PresentationLibraryElement)selected.getElement()).getElementClass().getFile())
             .getPsiFile();
       }
     }
@@ -402,31 +395,46 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
       return new SafeDeleteProvider();
     }
     if (PlatformCoreDataKeys.SELECTED_ITEM.is(dataId)) {
-      return getSelectedNode();
+      return getSelectedTreeNode();
     }
     return null;
   }//getData
+
+  private DefaultMutableTreeNode getSelectedTreeNode() {
+    TreePath path = myTree == null ? null : myTree.getSelectionPath();
+    Object component = path == null ? null : path.getLastPathComponent();
+    return component instanceof DefaultMutableTreeNode ? (DefaultMutableTreeNode)component : null;
+  }
+
+  private SimpleNode getSelectedSimpleNode() {
+    DefaultMutableTreeNode node = getSelectedTreeNode();
+    Object userObject = node == null ? null : node.getUserObject();
+    return userObject instanceof SimpleNode ? (SimpleNode)userObject : null;
+  }
+
+  Object getSelectedNodeElement() {
+    SimpleNode selected = getSelectedSimpleNode();
+    return selected == null ? null : selected.getElement();
+  }
 
   Project getProject() {
     return myProject;
   }//getProject
 
   private void initTree() {
-    DefaultMutableTreeNode rootNode = new DefaultMutableTreeNode("root");
-    DefaultTreeModel treeModel = new DefaultTreeModel(rootNode);
+    TapestryProjectTreeStructure treeStructure = new TapestryProjectTreeStructure(new RootNode(myProject));
+    myStructureTreeModel = new StructureTreeModel<>(treeStructure, this);
+    AsyncTreeModel asyncTreeModel = new AsyncTreeModel(myStructureTreeModel, this);
 
-    myTree = new ProjectViewTree(treeModel) {
+    myTree = new ProjectViewTree(asyncTreeModel) {
       public String toString() {
         return getTitle() + " " + super.toString();
       }
     };
-
-    setTreeBuilder(new TapestryViewTreeBuilder(myTree, myProject));
-    ((SimpleTreeBuilder)getTreeBuilder()).initRoot();
+    myTreeStructure = treeStructure;
 
     myTree.setRootVisible(false);
     myTree.setShowsRootHandles(true);
-    myTree.expandPath(new TreePath(myTree.getModel().getRoot()));
     TreeUtil.expandRootChildIfOnlyOne(myTree);
 
     myTree.getSelectionModel().setSelectionMode(TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION);
@@ -443,8 +451,6 @@ public class TapestryProjectViewPane extends AbstractProjectViewPane implements 
     addTreeListeners();
 
     new TreeSpeedSearch(myTree);
-
-    myTreeStructure = getTreeBuilder().getTreeStructure();
 
     myComponent = ScrollPaneFactory.createScrollPane(myTree);
     myComponent.setBorder(BorderFactory.createEmptyBorder());

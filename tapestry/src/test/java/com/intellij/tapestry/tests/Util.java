@@ -1,12 +1,7 @@
 package com.intellij.tapestry.tests;
 
-import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.tapestry.core.TapestryConstants;
-import com.intellij.testFramework.builders.WebModuleFixtureBuilder;
-import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
-import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory;
-import com.intellij.testFramework.fixtures.TestFixtureBuilder;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -39,24 +34,9 @@ public final class Util {
     return getFileText(getCommonTestDataPath() + "/" + fileName);
   }
 
-  public static IdeaProjectTestFixture getWebModuleFixture(String name) throws Exception {
-    TestFixtureBuilder<IdeaProjectTestFixture> fixtureBuilder = IdeaTestFixtureFactory.getFixtureFactory().createFixtureBuilder(name);
-    WebModuleFixtureBuilder webBuilder = fixtureBuilder.addModule(WebModuleFixtureBuilder.class);
-    webBuilder.addContentRoot(new File("").getAbsoluteFile() + "/src/test/webModule");
-    webBuilder.addSourceRoot("src");
-    String jdkPath = System.getProperty("jdk.home");
-    if (jdkPath != null) {
-      webBuilder.addJdk(jdkPath);
-    }
-    webBuilder.addWebRoot(new File("").getAbsoluteFile() + "/src/test/webModule/resources", "/");
-    webBuilder.addWebRoot(new File("").getAbsoluteFile() + "/src/test/webModule/WEB-INF", "/WEB-INF");
-
-    IdeaProjectTestFixture webModuleFixture = fixtureBuilder.getFixture();
-    webModuleFixture.setUp();
-    return webModuleFixture;
-  }
-
   static String getCommonTestDataPath() {
-    return PathManager.getHomePath().replace(File.separatorChar, '/') + "/contrib/tapestry/tests/testData/";
+    // Standalone repo layout: test data lives in the module under src/test/testData.
+    // The test working directory is the tapestry module dir (same convention the module fixtures use).
+    return new File("").getAbsoluteFile().getPath().replace(File.separatorChar, '/') + "/src/test/testData/";
   }
 }

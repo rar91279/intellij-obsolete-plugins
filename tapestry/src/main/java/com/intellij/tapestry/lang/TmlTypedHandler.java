@@ -7,7 +7,6 @@ import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
-import com.intellij.tapestry.psi.TelTokenTypes;
 import org.jetbrains.annotations.NotNull;
 
 public class TmlTypedHandler extends TypedHandlerDelegate {
@@ -21,18 +20,20 @@ public class TmlTypedHandler extends TypedHandlerDelegate {
     final PsiElement elementAt = file.findElementAt(offset - 1);
 
     if (elementAt != null) {
-      PsiElement parent = elementAt.getParent();
       final int index = offset - 2;
-      
+
       if (index >= 0) {
         final CharSequence charSequence = editor.getDocument().getCharsSequence();
 
-        if(charSequence.length() > index) {
-
-        if (charSequence.charAt(index) == '$' && parent != null && parent.getNode().getElementType() != TelTokenTypes.TAP5_EL_HOLDER) {
-          editor.getDocument().insertString(offset, "}");
-          return Result.STOP;
-        }
+        if (charSequence.length() > index) {
+          // Auto-insert the closing brace for a Tapestry EL start "${", unless one already follows the
+          // caret. (The previous TAP5_EL_HOLDER PSI check is unreliable on 2026.2, where an incomplete
+          // "${" already parses as a holder.)
+          if (charSequence.charAt(index) == '$'
+              && (offset >= charSequence.length() || charSequence.charAt(offset) != '}')) {
+            editor.getDocument().insertString(offset, "}");
+            return Result.STOP;
+          }
         }
       }
     }

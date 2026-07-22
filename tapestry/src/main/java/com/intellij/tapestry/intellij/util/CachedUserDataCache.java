@@ -1,7 +1,7 @@
 package com.intellij.tapestry.intellij.util;
 
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.UserDataCache;
+import com.intellij.openapi.util.Key;
 import com.intellij.openapi.util.UserDataHolder;
 import com.intellij.psi.util.CachedValue;
 import com.intellij.psi.util.CachedValueProvider;
@@ -12,15 +12,14 @@ import org.jetbrains.annotations.Nullable;
 /**
  * @author Alexey Chmutov
  */
-public abstract class CachedUserDataCache<T, Owner extends UserDataHolder> extends UserDataCache<CachedValue<T>, Owner, Object> {
-  public CachedUserDataCache(@NonNls String keyName) {
-    super(keyName);
-  }
+public abstract class CachedUserDataCache<T, Owner extends UserDataHolder> {
+  private final Key<CachedValue<T>> myKey;
 
-  @Override
-  protected final CachedValue<T> compute(final Owner owner, Object p) {
-    return CachedValuesManager.getManager(getProject(owner)).createCachedValue(
-      () -> CachedValueProvider.Result.create(computeValue(owner), getDependencies(owner)), false);
+  public CachedUserDataCache(@NonNls String keyName) {
+    // Was based on com.intellij.openapi.util.UserDataCache, which casts the owner to UserDataHolderEx.
+    // Since 2026.2 a Module (ModuleBridgeImpl) is no longer a UserDataHolderEx, so that cast throws.
+    // CachedValuesManager.getCachedValue works on any plain UserDataHolder (Module, Project, ...).
+    myKey = Key.create(keyName);
   }
 
   @Nullable
@@ -33,6 +32,9 @@ public abstract class CachedUserDataCache<T, Owner extends UserDataHolder> exten
   protected abstract Project getProject(Owner projectOwner);
 
   public final T get(Owner owner) {
-    return get(owner, null).getValue();
+    return CachedValuesManager.getManager(getProject(owner)).getCachedValue(
+      owner, myKey,
+      () -> CachedValueProvider.Result.create(computeValue(owner), getDependencies(owner)),
+      false);
   }
 }

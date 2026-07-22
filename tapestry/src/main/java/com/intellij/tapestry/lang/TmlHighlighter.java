@@ -1,5 +1,6 @@
 package com.intellij.tapestry.lang;
 
+import com.intellij.ide.highlighter.HtmlFileHighlighter;
 import com.intellij.ide.highlighter.XmlFileHighlighter;
 import com.intellij.lexer.Lexer;
 import com.intellij.openapi.editor.colors.TextAttributesKey;
