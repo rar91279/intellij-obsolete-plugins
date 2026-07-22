@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.intellij"
-version = "223.7571.175"
+version = "224.0.0"
 
 repositories {
     mavenCentral()
@@ -36,8 +36,8 @@ tasks {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "251"
-            untilBuild = "262.*"
+            sinceBuild = "262.*"
+            untilBuild = "282.*"
         }
     }
 }
